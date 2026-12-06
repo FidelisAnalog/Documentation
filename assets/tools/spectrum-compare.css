@@ -1,0 +1,443 @@
+/* Spectrum Comparison — scoped to #spectrum-compare
+   Shares the Tonearm LF Mechanics design system. */
+
+#spectrum-compare {
+  font-family: 'IBM Plex Mono', 'SF Mono', monospace;
+  color: rgba(255,255,255,0.7);
+  background: #0b0e14;
+  border-radius: 10px;
+  margin: 1.5em 0;
+  padding: 16px 20px;
+}
+
+#spectrum-compare *, #spectrum-compare *::before, #spectrum-compare *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+#spectrum-compare .sc-title {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+  color: #fff;
+  margin: 0 0 4px 0;
+}
+
+#spectrum-compare .sc-sub {
+  font-size: 11px;
+  color: rgba(255,255,255,0.45);
+  margin: 0 0 16px 0;
+  line-height: 1.5;
+}
+
+/* Inputs block */
+#spectrum-compare .sc-inputs {
+  background: #0f1319;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+#spectrum-compare .sc-inputs-title {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  color: #fff;
+  margin-bottom: 12px;
+}
+
+/* Dropzone */
+#spectrum-compare .sc-dropzone {
+  border: 1px dashed rgba(255,255,255,0.22);
+  border-radius: 8px;
+  padding: 22px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: rgba(255,255,255,0.02);
+}
+
+#spectrum-compare .sc-dropzone:hover,
+#spectrum-compare .sc-dropzone.sc-drag {
+  border-color: #00e5ff;
+  background: rgba(0,229,255,0.06);
+}
+
+#spectrum-compare .sc-dropzone-main {
+  font-size: 13px;
+  color: rgba(255,255,255,0.75);
+}
+
+#spectrum-compare .sc-dropzone-sub {
+  font-size: 10.5px;
+  color: rgba(255,255,255,0.35);
+  margin-top: 5px;
+}
+
+#spectrum-compare .sc-hidden-file { display: none; }
+
+/* File list */
+#spectrum-compare .sc-file-list {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#spectrum-compare .sc-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.07);
+  background: rgba(255,255,255,0.025);
+}
+
+#spectrum-compare .sc-file-row.sc-is-ref {
+  border-color: rgba(0,229,255,0.45);
+  background: rgba(0,229,255,0.06);
+}
+
+#spectrum-compare .sc-file-row.sc-is-error {
+  border-color: rgba(255,45,123,0.4);
+  background: rgba(255,45,123,0.06);
+}
+
+#spectrum-compare .sc-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+#spectrum-compare .sc-file-main {
+  flex: 1;
+  min-width: 0;
+}
+
+#spectrum-compare .sc-file-name-input {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  color: rgba(255,255,255,0.9);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 2px 5px;
+  width: 100%;
+  outline: none;
+  text-overflow: ellipsis;
+}
+
+#spectrum-compare .sc-file-name-input:hover {
+  border-color: rgba(255,255,255,0.14);
+}
+
+#spectrum-compare .sc-file-name-input:focus {
+  border-color: #00e5ff;
+  background: rgba(0,229,255,0.07);
+}
+
+#spectrum-compare .sc-file-meta {
+  font-size: 10px;
+  color: rgba(255,255,255,0.4);
+  margin-top: 2px;
+}
+
+#spectrum-compare .sc-file-meta.sc-meta-error { color: #ff6b9d; }
+
+#spectrum-compare .sc-ref-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  padding: 4px 9px;
+  min-width: 98px;
+  text-align: center;
+  border-radius: 4px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+#spectrum-compare .sc-ref-btn:hover {
+  border-color: rgba(255,255,255,0.35);
+  color: rgba(255,255,255,0.8);
+}
+
+#spectrum-compare .sc-ref-btn.sc-ref-active {
+  background: rgba(0,229,255,0.15);
+  border-color: rgba(0,229,255,0.55);
+  color: #00e5ff;
+}
+
+#spectrum-compare .sc-remove {
+  font-size: 15px;
+  line-height: 1;
+  color: rgba(255,255,255,0.3);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+
+#spectrum-compare .sc-remove:hover { color: #ff2d7b; }
+
+/* Controls row */
+#spectrum-compare .sc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+#spectrum-compare .sc-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#spectrum-compare .sc-control-label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+}
+
+/* Forces following controls onto a new row within the wrapping flex row */
+#spectrum-compare .sc-control-break {
+  flex-basis: 100%;
+  height: 0;
+  margin: 0;
+}
+
+/* Switch */
+#spectrum-compare .sc-switch {
+  position: relative;
+  width: 38px;
+  height: 20px;
+  border-radius: 10px;
+  border: none;
+  padding: 0;
+  background: rgba(255,255,255,0.18);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+#spectrum-compare .sc-switch.sc-switch-on {
+  background: rgba(0,229,255,0.5);
+}
+
+#spectrum-compare .sc-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+#spectrum-compare .sc-switch.sc-switch-on .sc-switch-knob {
+  transform: translateX(18px);
+}
+
+/* Toggle group (shared with Tone LF look) */
+#spectrum-compare .sc-toggle-group { display: flex; gap: 6px; }
+
+#spectrum-compare .sc-toggle-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  padding: 5px 11px;
+  border-radius: 5px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+#spectrum-compare .sc-toggle-btn:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.3);
+}
+
+#spectrum-compare .sc-toggle-btn.sc-toggle-active {
+  background: rgba(0,229,255,0.15);
+  border-color: rgba(0,229,255,0.5);
+  color: #00e5ff;
+}
+
+#spectrum-compare .sc-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  width: 72px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.9);
+  outline: none;
+}
+
+#spectrum-compare .sc-num:focus {
+  border-color: #00e5ff;
+  background: rgba(0,229,255,0.08);
+}
+
+#spectrum-compare .sc-num:disabled {
+  cursor: not-allowed;
+}
+
+/* Progress */
+#spectrum-compare .sc-progress-wrap {
+  margin-top: 14px;
+}
+
+#spectrum-compare .sc-progress-label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.6);
+  margin-bottom: 6px;
+}
+
+#spectrum-compare .sc-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+
+#spectrum-compare .sc-progress-bar {
+  height: 100%;
+  background: #00e5ff;
+  border-radius: 3px;
+  transition: width 0.2s;
+}
+
+/* Hint / error banner */
+#spectrum-compare .sc-hint {
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+/* Output panels (shared with Tone LF) */
+#spectrum-compare .sc-outputs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#spectrum-compare .sc-panel {
+  background: #0f1319;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+#spectrum-compare .sc-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  cursor: pointer;
+}
+
+#spectrum-compare .sc-panel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #00e5ff;
+}
+
+#spectrum-compare .sc-panel-title {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  flex: 1;
+}
+
+#spectrum-compare .sc-panel-chevron {
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+}
+
+#spectrum-compare .sc-panel-content { padding: 10px 14px; }
+
+#spectrum-compare .sc-plot { width: 100%; height: 380px; }
+
+#spectrum-compare .sc-empty {
+  font-size: 11.5px;
+  color: rgba(255,255,255,0.4);
+  text-align: center;
+  padding: 40px 10px;
+}
+
+/* Difference table */
+#spectrum-compare .sc-table-wrap { overflow-x: auto; }
+
+#spectrum-compare table.sc-table {
+  border-collapse: collapse;
+  font-size: 11px;
+  width: 100%;
+  min-width: 420px;
+}
+
+#spectrum-compare table.sc-table th,
+#spectrum-compare table.sc-table td {
+  padding: 4px 8px;
+  text-align: right;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  white-space: nowrap;
+}
+
+#spectrum-compare table.sc-table th {
+  color: rgba(255,255,255,0.55);
+  font-weight: 500;
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+
+#spectrum-compare table.sc-table th:first-child,
+#spectrum-compare table.sc-table td:first-child {
+  text-align: left;
+  color: rgba(255,255,255,0.5);
+}
+
+#spectrum-compare table.sc-table td { color: rgba(255,255,255,0.85); }
+
+#spectrum-compare .sc-csv-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  padding: 5px 11px;
+  border-radius: 5px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.6);
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+#spectrum-compare .sc-csv-btn:hover {
+  border-color: rgba(0,229,255,0.5);
+  color: #00e5ff;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  #spectrum-compare { padding: 12px 14px; }
+  #spectrum-compare .sc-inputs { padding: 12px 14px; }
+  #spectrum-compare .sc-plot { height: 300px; }
+  #spectrum-compare .sc-controls { gap: 10px 14px; }
+}
