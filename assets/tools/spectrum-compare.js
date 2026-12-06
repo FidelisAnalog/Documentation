@@ -500,7 +500,7 @@
     return h("div", null,
       h("h2", { className: "sc-title" }, "Spectrum Comparison"),
       h("p", { className: "sc-sub" },
-        "Load several lossless recordings of the same passage. Their common music cancels when one spectrum is subtracted from another, leaving the difference between the playback chains. Pick one recording as the reference — it becomes the flat 0 dB line."
+        "Load lossless recordings of the same passage. Each recording's spectrum minus the reference spectrum cancels the part they share, leaving only what differs. The reference is the flat 0 dB line."
       ),
 
       // === INPUTS ===
