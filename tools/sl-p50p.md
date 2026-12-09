@@ -21,8 +21,6 @@ layout: minimal
 <script src="{{ '/assets/tools/sl-p50p.js' | relative_url }}"></script>
 <script>
   SLP50P.mount(document.getElementById('slp50p'));
-  // Put the site logo (a real home link) back into the header bar, where the sidebar logo
-  // would normally live, since the minimal layout drops the sidebar.
   (function () {
     var header = document.getElementById('main-header');
     if (header && !header.querySelector('.slp-logo')) {
