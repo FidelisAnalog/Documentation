@@ -1,15 +1,15 @@
 ---
-title: SL-P50P Virtual Player
+title: SL-P50
 parent: Tools
 nav_order: 7
 layout: minimal
 ---
 
-<!-- Full-width, no-nav page. `minimal` drops the Just the Docs sidebar (nav_enabled: false);
-     lifting .main's 50rem cap lets the mount exceed the player's ~1050px container-query
-     breakpoint so the bench cards lay out in two columns, as in the standalone build. -->
 <style>
   .main { max-width: none; }
+  body { background: #000; }
+  #main-header { min-height: 3rem; background: url('{{ site.logo | relative_url }}') left center / auto 2.5rem no-repeat; }
+  #main-header .search { display: none; }
 </style>
 
 <link rel="stylesheet" href="{{ '/assets/tools/sl-p50p.css' | relative_url }}">
