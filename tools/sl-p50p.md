@@ -14,11 +14,11 @@ layout: minimal
   .slp-logo img { height: 2.5rem; width: auto; display: block; }
 </style>
 
-<link rel="stylesheet" href="{{ '/assets/tools/sl-p50p.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/tools/sl-p50p.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 
 <div id="slp50p"></div>
 
-<script src="{{ '/assets/tools/sl-p50p.js' | relative_url }}"></script>
+<script src="{{ '/assets/tools/sl-p50p.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 <script>
   SLP50P.mount(document.getElementById('slp50p'));
   (function () {
