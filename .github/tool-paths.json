@@ -2,6 +2,7 @@
   "exempt_bots": ["dependabot[bot]"],
   "tools": {
     "ms20": ["assets/tools/ms20.js", "assets/tools/ms20.css"],
-    "sl-p50p": ["assets/tools/sl-p50p.js", "assets/tools/sl-p50p.css"]
+    "sl-p50p": ["assets/tools/sl-p50p.js", "assets/tools/sl-p50p.css"],
+    "wow-flutter": ["assets/tools/wow-flutter/*"]
   }
 }
