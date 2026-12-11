@@ -12,7 +12,7 @@ search_exclude: true
   #main-header { padding: 0.75rem 1rem; }
   @media (min-width: 50rem) { #main-header { padding: 0.5rem 2rem; } }
   #main-header .search { display: none; }  /* drop the stranded search box */
-  .closed-logo { display: inline-block; line-height: 0; }
+  .closed-logo { display: inline-block; line-height: 0; vertical-align: top; }  /* top: no gap under the logo */
   .closed-logo img { height: 2.25rem; width: auto; display: block; }
   @media (min-width: 50rem) { .closed-logo img { height: calc(2.75rem - 1px); } }
   .closed-picture img { display: block; width: 100%; height: auto; }

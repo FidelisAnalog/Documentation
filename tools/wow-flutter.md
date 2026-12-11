@@ -14,7 +14,7 @@ layout: minimal
   #main-header { padding: 0.75rem 1rem; }
   @media (min-width: 50rem) { #main-header { padding: 0.5rem 2rem; } }
   #main-header .search { display: none; }  /* drop the stranded search box */
-  .wf-logo { display: inline-block; line-height: 0; }
+  .wf-logo { display: inline-block; line-height: 0; vertical-align: top; }  /* top: no gap under the logo */
   .wf-logo img { height: 2.25rem; width: auto; display: block; }
   @media (min-width: 50rem) { .wf-logo img { height: calc(2.75rem - 1px); } }
 </style>
