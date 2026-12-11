@@ -4,7 +4,7 @@ theme: just-the-docs
 logo: "/images/myhifi_lockup_wht.svg"
 markdown: kramdown
 
-url: https://docs.myhi.fi
+url: https://myhi.fi
 baseurl: "" # the subpath of your site, e.g. /blog
 
 color_scheme: myhifi-dark
