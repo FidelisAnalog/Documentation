@@ -1,0 +1,4 @@
+{
+  "exempt_bots": ["dependabot[bot]"],
+  "tools": {}
+}
