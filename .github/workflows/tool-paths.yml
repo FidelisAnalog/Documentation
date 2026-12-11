@@ -1,0 +1,56 @@
+name: Tool paths
+
+# Fails a tool pull request that changes anything outside the paths that tool
+# owns, as listed in .github/tool-paths.json.
+#
+# pull_request_target runs this workflow, the script and the allowlist as they
+# are on the base branch, so a pull request cannot loosen its own check. The
+# pull request's code is never checked out or run; only its file list is read.
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  tool-paths:
+    name: tool-paths
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the base branch's guard files
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Check changed paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+        run: |
+          set -euo pipefail
+          raw="$RUNNER_TEMP/changed-files.tsv"
+          list="$RUNNER_TEMP/changed-files.txt"
+
+          # One line per changed file: its path and, for a rename, the old path.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" \
+            --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > "$raw"
+
+          # The files API stops at 3000 entries. Refuse to pass on a partial list.
+          listed="$(wc -l < "$raw" | tr -d ' ')"
+          total="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .changed_files)"
+          if [ "$listed" -lt "$total" ]; then
+            echo "::error::Only $listed of $total changed files could be listed; cannot verify this pull request."
+            exit 1
+          fi
+
+          tr '\t' '\n' < "$raw" | sed '/^$/d' > "$list"
+          python3 .github/scripts/check_tool_paths.py .github/tool-paths.json "$list"
