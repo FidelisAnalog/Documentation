@@ -1,4 +1,6 @@
 {
   "exempt_bots": ["dependabot[bot]"],
-  "tools": {}
+  "tools": {
+    "ms20": ["assets/tools/ms20.js", "assets/tools/ms20.css"]
+  }
 }
