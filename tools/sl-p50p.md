@@ -8,7 +8,9 @@ layout: minimal
 <style>
   .main { max-width: none; }
   body { background: #16181b; }            /* match the player's own background color */
-  #main-header { padding: 0.8rem 2rem; }   /* align the logo with the content gutter */
+  /* align the logo with the content gutter, which the theme narrows below 50rem */
+  #main-header { padding: 0.8rem 1rem; }
+  @media (min-width: 50rem) { #main-header { padding: 0.8rem 2rem; } }
   #main-header .search { display: none; }  /* drop the stranded search box */
   .slp-logo { display: inline-block; line-height: 0; }
   .slp-logo img { height: 2.5rem; width: auto; display: block; }
