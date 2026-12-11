@@ -8,12 +8,15 @@ layout: minimal
 <style>
   .main { max-width: none; }
   body { background: #16181b; }            /* match the player's own background color */
-  /* align the logo with the content gutter, which the theme narrows below 50rem */
-  #main-header { padding: 0.8rem 1rem; }
-  @media (min-width: 50rem) { #main-header { padding: 0.8rem 2rem; } }
+  /* Header and logo sized as on the site's normal pages (a 3.75rem header: 2.25rem logo with 0.75rem
+     above and below; from 50rem up, a 2.75rem logo less the header's 1px border, with 0.5rem). The side
+     padding follows the content gutter, which the theme narrows below 50rem. */
+  #main-header { padding: 0.75rem 1rem; }
+  @media (min-width: 50rem) { #main-header { padding: 0.5rem 2rem; } }
   #main-header .search { display: none; }  /* drop the stranded search box */
   .slp-logo { display: inline-block; line-height: 0; }
-  .slp-logo img { height: 2.5rem; width: auto; display: block; }
+  .slp-logo img { height: 2.25rem; width: auto; display: block; }
+  @media (min-width: 50rem) { .slp-logo img { height: calc(2.75rem - 1px); } }
 </style>
 
 <link rel="stylesheet" href="{{ '/assets/tools/sl-p50p.css' | relative_url }}?v={{ site.time | date: '%s' }}">

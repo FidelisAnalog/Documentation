@@ -6,12 +6,15 @@ search_exclude: true
 ---
 
 <style>
-  /* align the logo with the content gutter, which the theme narrows below 50rem */
-  #main-header { padding: 0.8rem 1rem; }
-  @media (min-width: 50rem) { #main-header { padding: 0.8rem 2rem; } }
+  /* Header and logo sized as on the site's normal pages (a 3.75rem header: 2.25rem logo with 0.75rem
+     above and below; from 50rem up, a 2.75rem logo less the header's 1px border, with 0.5rem). The side
+     padding follows the content gutter, which the theme narrows below 50rem. */
+  #main-header { padding: 0.75rem 1rem; }
+  @media (min-width: 50rem) { #main-header { padding: 0.5rem 2rem; } }
   #main-header .search { display: none; }  /* drop the stranded search box */
   .closed-logo { display: inline-block; line-height: 0; }
-  .closed-logo img { height: 2.5rem; width: auto; display: block; }
+  .closed-logo img { height: 2.25rem; width: auto; display: block; }
+  @media (min-width: 50rem) { .closed-logo img { height: calc(2.75rem - 1px); } }
   .closed-picture img { display: block; width: 100%; height: auto; }
 </style>
 
