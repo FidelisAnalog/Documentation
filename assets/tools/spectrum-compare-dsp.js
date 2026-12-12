@@ -1,3 +1,5 @@
+/* Same-Passage LTAS Difference. Published to myhi.fi from https://github.com/FidelisAnalog/Same-Passage-LTAS-Difference: edit it there, not in the site's copy.
+   (c) 2026 John P. Jones III. Common Public Attribution License 1.0: https://github.com/FidelisAnalog/Same-Passage-LTAS-Difference/blob/main/LICENSE */
 /* ============================================================================
  * Spectrum Comparison — DSP engine
  * ----------------------------------------------------------------------------
