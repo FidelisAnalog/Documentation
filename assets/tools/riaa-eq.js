@@ -1,3 +1,5 @@
+/* RIAA Equalization Curve Calculator. Published to myhi.fi from https://github.com/FidelisAnalog/RIAA-Equalization-Curve-Calculator: edit it there, not in the site's copy.
+   (c) 2026 John P. Jones III. Common Public Attribution License 1.0: https://github.com/FidelisAnalog/RIAA-Equalization-Curve-Calculator/blob/main/LICENSE */
 "use strict";
 (function () {
   var h = React.createElement;
