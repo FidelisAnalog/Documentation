@@ -1,14 +1,14 @@
 {
   "exempt_bots": ["dependabot[bot]"],
   "tools": {
-    "groove-geometry": ["assets/tools/groove-geometry.js", "assets/tools/groove-geometry.css"],
-    "motor-frequency-calculator": ["assets/tools/motor-frequency-calculator.js", "assets/tools/motor-frequency-calculator.css"],
+    "composite-sine-signal-demo": ["assets/tools/signal-composition.js", "assets/tools/signal-composition.css"],
+    "motor-cogging-and-ripple-frequency-calculator": ["assets/tools/motor-frequency-calculator.js", "assets/tools/motor-frequency-calculator.css"],
     "ms20": ["assets/tools/ms20.js", "assets/tools/ms20.css"],
-    "riaa-eq": ["assets/tools/riaa-eq.js", "assets/tools/riaa-eq.css"],
-    "signal-composition": ["assets/tools/signal-composition.js", "assets/tools/signal-composition.css"],
+    "record-groove-geometry-calculator": ["assets/tools/groove-geometry.js", "assets/tools/groove-geometry.css"],
+    "recording-spectrum-comparison": ["assets/tools/spectrum-compare.js", "assets/tools/spectrum-compare-dsp.js", "assets/tools/spectrum-compare.css"],
+    "riaa-equalization-curve-calculator": ["assets/tools/riaa-eq.js", "assets/tools/riaa-eq.css"],
     "sl-p50p": ["assets/tools/sl-p50p.js", "assets/tools/sl-p50p.css"],
-    "spectrum-compare": ["assets/tools/spectrum-compare.js", "assets/tools/spectrum-compare-dsp.js", "assets/tools/spectrum-compare.css"],
-    "tonearm-calculator": ["assets/tools/tonearm-calculator.js", "assets/tools/tonearm-calculator.css"],
+    "tonearm-lf-mechanics-calculator": ["assets/tools/tonearm-calculator.js", "assets/tools/tonearm-calculator.css"],
     "wow-flutter": ["assets/tools/wow-flutter/*"]
   }
 }
