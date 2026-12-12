@@ -7,6 +7,7 @@
     "record-groove-geometry-calculator": ["assets/tools/groove-geometry.js", "assets/tools/groove-geometry.css"],
     "riaa-equalization-curve-calculator": ["assets/tools/riaa-eq.js", "assets/tools/riaa-eq.css"],
     "same-passage-ltas-difference": ["assets/tools/spectrum-compare.js", "assets/tools/spectrum-compare-dsp.js", "assets/tools/spectrum-compare.css"],
+    "sjplot": ["assets/tools/sjplot/*"],
     "sl-p50p": ["assets/tools/sl-p50p.js", "assets/tools/sl-p50p.css"],
     "tonearm-lf-mechanics-calculator": ["assets/tools/tonearm-calculator.js", "assets/tools/tonearm-calculator.css"],
     "wow-flutter": ["assets/tools/wow-flutter/*"]
