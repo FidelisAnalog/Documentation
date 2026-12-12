@@ -1,3 +1,5 @@
+/* Motor Cogging and Ripple Frequency Calculator. Published to myhi.fi from https://github.com/FidelisAnalog/Motor-Cogging-and-Ripple-Frequency-Calculator: edit it there, not in the site's copy.
+   (c) 2026 John P. Jones III. Common Public Attribution License 1.0: https://github.com/FidelisAnalog/Motor-Cogging-and-Ripple-Frequency-Calculator/blob/main/LICENSE */
 "use strict";
 (function () {
   var h = React.createElement;
