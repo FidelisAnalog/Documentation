@@ -1,7 +1,7 @@
 ---
 title: RIAA EQ
 parent: Tools
-nav_order: 2
+nav_order: 3
 redirect_from:
   - "/docs/tools/riaa-eq.html"
   - "/docs/tables-calcs/riaa-eq.html"

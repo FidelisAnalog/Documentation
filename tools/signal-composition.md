@@ -1,7 +1,7 @@
 ---
 title: Signal Composition
 parent: Tools
-nav_order: 3
+nav_order: 4
 redirect_from:
   - "/docs/tools/signal-composition.html"
   - "/docs/tables-calcs/signal-composition.html"

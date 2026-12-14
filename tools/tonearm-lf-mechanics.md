@@ -1,7 +1,7 @@
 ---
 title: Tonearm LF Mechanics
 parent: Tools
-nav_order: 4
+nav_order: 5
 ---
 
 <link rel="stylesheet" href="{{ '/assets/tools/tonearm-calculator.css' | relative_url }}">

@@ -1,7 +1,7 @@
 ---
 title: Spectrum Comparison
 parent: Tools
-nav_order: 6
+nav_order: 7
 ---
 
 <link rel="stylesheet" href="{{ '/assets/tools/spectrum-compare.css' | relative_url }}">
