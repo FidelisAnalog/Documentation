@@ -1,8 +1,8 @@
 ---
 title: "SJPlot"
+parent: Tools
+nav_order: 1
 layout: minimal
-nav_exclude: true
-search_exclude: true
 ---
 
 <style>

@@ -1,7 +1,7 @@
 ---
 title: Groove Geometry
 parent: Tools
-nav_order: 5
+nav_order: 6
 ---
 
 <link rel="stylesheet" href="{{ '/assets/tools/groove-geometry.css' | relative_url }}">

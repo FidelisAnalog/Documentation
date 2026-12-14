@@ -1,7 +1,7 @@
 ---
 title: Motor Frequency Calculator
 parent: Tools
-nav_order: 1
+nav_order: 2
 redirect_from:
   - "/docs/tools/motor-frequency-calculator.html"
   - "/docs/tables-calcs/motor-frequency-calculator.html"
