@@ -12,7 +12,7 @@ The steps for one file, in order:
 
     read_wav(source)                                     -> audio, rate
     resample_and_equalize(audio, rate, file_settings)    -> audio, rate
-    extract_sweeps(audio, rate)                          -> sweeps, found by find_sweeps
+    extract_sweeps(audio, rate, the file's own rate)     -> sweeps, found by find_sweeps
     analyze_sweep(sweep, rate, file_settings)            -> one measurement
 
 Every file takes that one path. No setting chooses another.
@@ -64,7 +64,8 @@ Its curves are as analyzed: before smoothing and before normalizing.
 
 Two more shapes are a measurement with a little added. A finished measurement, from
 trim_smooth_normalize, has its curves trimmed, smoothed and normalized, plus "level" and
-"own_level". A comparison item, which draw_comparison takes, is a finished measurement plus
+"own_level"; each of its curves also carries "gaps", where it has no measured points (see
+gaps). A comparison item, which draw_comparison takes, is a finished measurement plus
 "color" and "show".
 """
 
@@ -79,7 +80,7 @@ import json
 import io
 
 
-__version__ = "19.0.0"
+__version__ = "19.1.0"
 
 
 logger = logging.getLogger(__name__)
@@ -252,7 +253,17 @@ def riaa_settings(file_settings):
 # ---------------------------------------------------------------------------
 
 # Filter coefficients, by sample rate: (b, a) for each filter. A rate with no entry has
-# no filters, so a file at that rate can only be run without them.
+# no filters, so a file at that rate can only be run without them. A file below 96 kHz is
+# resampled to 96 kHz first, so 96 kHz is the lowest rate here.
+#
+# The RIAA bass and treble filters and the Ortofon filter each read 0 dB at 1 kHz. The
+# XG-7001 filter reads +0.263 dB at 1 kHz and 0 dB at the top, at every rate.
+#
+# 96 kHz: the RIAA pair is Scott Wurcer's published design, matched to the analog curve from
+# 20 Hz to 20 kHz; its treble filter leaves the curve above that (0.05 dB at 35.5 kHz, 1 dB
+# at 48 kHz). 176.4 and 192 kHz: by the same method, with the treble filter matched from
+# 20 Hz to 50 kHz, so it holds across a record that sweeps to 50 kHz. The XG-7001 filter at
+# those two rates is the 96 kHz one's own pole and zero carried to the rate.
 FILTER_COEFFICIENTS = {
     96000: {
         "riaa_treble": ([0.1254979638905360, 0.0458786797031512, 0.0018820452752401],
@@ -263,6 +274,26 @@ FILTER_COEFFICIENTS = {
                         [1, -0.9998364, 0]),
         "ortofon_flokason": ([0.73137993061956, -0.39063797071820, -0.27569578143734],
                              [1, -0.59106473412185, -0.39977762693709]),
+    },
+    176400: {
+        "riaa_treble": ([0.07032932075245871, 0.027466518942170618, 0.0012309462006170808],
+                        [1, -0.69674359564522, -0.2136771476311]),
+        "riaa_bass":   ([0.9025701334986438, -0.7616444569768529, -0.12277004786350422],
+                        [1, -0.85975184994654, -0.13822043129457]),
+        "xg7001":      ([1.0043988058373827, -0.995494256162043, 0],
+                        [1, -0.9999109626668163, 0]),
+        "ortofon_flokason": ([0.7217379791932038, -0.5684519922583053, -0.12352319581985205],
+                             [1, -0.81909239540313, -0.17671739852529]),
+    },
+    192000: {
+        "riaa_treble": ([0.0648684372540555, 0.02445827191073936, 0.0010458330602338172],
+                        [1, -0.7143715651349059, -0.20387798734929968]),
+        "riaa_bass":   ([0.9019826370591387, -0.5369549362378594, -0.34468313894757874],
+                        [1, -0.60991836665895, -0.38780944269036]),
+        "xg7001":      ([1.0040406902642318, -0.9958596056578715, 0],
+                        [1, -0.9999181966542432, 0]),
+        "ortofon_flokason": ([0.7207990347280596, -0.38849216527059066, -0.29911791882441646],
+                             [1, -0.56795182743937, -0.42737560868134]),
     },
 }
 
@@ -313,6 +344,8 @@ def resample_and_equalize(audio, Fs, file_settings=None):
     """
     Resample to 96 kHz if the rate is lower, then apply the RIAA filters and the record's
     own filter, as the file's settings ask. All on the whole file, before the sweeps are found.
+    A file above 96 kHz keeps its rate and is filtered at it. If a filter is asked for and
+    FILTER_COEFFICIENTS has none for that rate, this stops with a message.
 
     In:  audio, Fs - as read_wav returns them. file_settings - see FILE_DEFAULTS.
     Out: audio, rate.
@@ -322,8 +355,9 @@ def resample_and_equalize(audio, Fs, file_settings=None):
     record = record_of(file_settings["test_record"])
     signal_filter = record.get("signal_filter") if record else None
 
-    if Fs > 96000 and (riaa_mode != 0 or signal_filter is not None):
-        raise ValueError("RIAA and a record's own filter need a file at 96 kHz or below. "
+    if Fs > 96000 and Fs not in FILTER_COEFFICIENTS and (riaa_mode != 0 or signal_filter is not None):
+        higher = "".join(f"{rate / 1000:g} kHz, " for rate in sorted(FILTER_COEFFICIENTS, reverse=True) if rate > 96000)
+        raise ValueError(f"RIAA and a record's own filter need a file at {higher}or 96 kHz or below. "
                          f"This file is {Fs / 1000:g} kHz.")
 
     if Fs <96000:
@@ -351,6 +385,10 @@ def resample_and_equalize(audio, Fs, file_settings=None):
 # in the cartridge's response cannot end a sweep. Nothing here knows the record, or assumes
 # where in the file a sweep is, what comes before it, where it starts or ends, or how long it is.
 #
+# A file holds nothing above half its own sample rate. A sweep that goes past that is recorded
+# folded: the tone mirrored back down, at frequencies it is not at. So a sweep is taken no
+# further than where its tone comes within SCAN_TOP_LINES of half the file's own sample rate.
+#
 # The parts, in the order they run:
 #   _track          Once per frame: the strongest tone in each channel, and how much stronger
 #                   that channel is than the other at that tone.
@@ -360,7 +398,8 @@ def resample_and_equalize(audio, Fs, file_settings=None):
 #                   as long as the strongest thing in the frame is where the tone should be.
 #   _place_edge     Place the start or the end inside the last frame the tone was seen in.
 #   find_sweeps     Those four, for every channel; a stretch that is the other channel's
-#                   sweep heard faintly in this one is dropped.
+#                   sweep heard faintly in this one is dropped. An edge is put no further out
+#                   than where the tone comes to half the file's own sample rate.
 
 TRACK_FRAME_S = 0.050              # the track has one reading per frame of this length
 TRACK_FRAMES_AT_ONCE = 400         # how many frames are transformed in one go
@@ -386,6 +425,7 @@ SCAN_LINES_OFF = 1.5               # the tone is "seen" within this many spectru
 SCAN_DRIFT_ALLOWED = 0.25          # plus this share of how far it should have moved since it was last seen
 SCAN_LOST_S = 0.3                  # the tone is gone for good when it has not been seen for this long,
 SCAN_LOST_FRAMES = 3               # or for this many frames, whichever is longer
+SCAN_TOP_LINES = 3.5               # the tone is at the top of what the file can hold when it is seen within this many spectrum lines of half the file's own sample rate
 
 EDGE_REACH_S = 0.4                 # the level is looked at this far each side of the last frame
 EDGE_APART_S = 0.1                 # "inside" and "outside" are read from this far away from that frame, over twice this
@@ -498,7 +538,7 @@ def _stretches(frequency):
     return sorted(stretches), smoothed, slope
 
 
-def _scan_outward(channel, Fs, time, frequency, direction, rate):
+def _scan_outward(channel, Fs, time, frequency, direction, rate, top):
     """
     Step outward from `time`, where the tone is at `frequency` and moving at `rate` octaves
     per second, for as long as the strongest thing in each frame is where the tone should be
@@ -507,17 +547,27 @@ def _scan_outward(channel, Fs, time, frequency, direction, rate):
     track is not enough to say it has returned, because noise lands there by chance now and
     then: it has to stay there for a whole frame's length.
 
+    A file holds nothing above half its own sample rate. A tone that sweeps past that is
+    recorded mirrored back down, and the scan follows it there, because it is still a tone that
+    carries on. So the scan also notes the first frame in which the tone is seen at the top of
+    what the file can hold: within SCAN_TOP_LINES of `top`. What comes after that frame is the
+    tone mirrored, or soon will be, and find_sweeps takes the sweep no further.
+
     In:  channel - one channel's samples. time - seconds. direction - 1 to step later, -1 earlier.
+         top - half the file's own sample rate, Hz.
     Out: first, last - the last frame the tone was seen in, in samples;
          lost_at - the near edge of the first frame after it in which it was not seen,
                    in samples, or None when the scan reached the file's edge still seeing it;
-         frequency - the tone's frequency in that last frame, Hz.
+         frequency - the tone's frequency in that last frame, Hz;
+         at_top - (the middle of the first frame in which the tone was seen at the top, in
+                   samples; the tone's frequency there, Hz), or None when it never was.
     """
     position = int(time*Fs)
     seen = None
     lost_at = None
     lost = 0
     run = 0
+    at_top = None
     seen_frequency = frequency
     seen_time = time
     while True:
@@ -526,8 +576,8 @@ def _scan_outward(channel, Fs, time, frequency, direction, rate):
         a, b = (position, position + N) if direction > 0 else (position - N, position)
         if a < 0 or b > len(channel):
             if seen:
-                return seen[0], seen[1], None, seen_frequency
-            return max(a, 0), min(b, len(channel)), None, seen_frequency
+                return seen[0], seen[1], None, seen_frequency, at_top
+            return max(a, 0), min(b, len(channel)), None, seen_frequency, at_top
         center = 0.5*(a + b)/Fs
         expected = seen_frequency*2.0**(rate*(center - seen_time))
         spectrum = np.abs(np.fft.rfft(channel[a:b]*np.hanning(N)))[None, :]
@@ -541,6 +591,8 @@ def _scan_outward(channel, Fs, time, frequency, direction, rate):
             seen = (a, b)
             lost = 0
             lost_at = None
+            if at_top is None and found >= top - SCAN_TOP_LINES*Fs/N:
+                at_top = ((a + b)//2, found)
         else:
             if lost == 0:
                 lost_at = a if direction > 0 else b
@@ -548,7 +600,7 @@ def _scan_outward(channel, Fs, time, frequency, direction, rate):
             if seen is None:
                 seen = (a, b)
             if lost >= max(int(SCAN_LOST_S*Fs), SCAN_LOST_FRAMES*N):
-                return seen[0], seen[1], lost_at, seen_frequency
+                return seen[0], seen[1], lost_at, seen_frequency, at_top
         position += direction*hop
 
 
@@ -632,12 +684,18 @@ def _place_edge(channel, Fs, first, last, lost_at, frequency, start):
     return (A + begin + where[0])/Fs - offset if len(where) else lost_at/Fs
 
 
-def find_sweeps(audio, Fs):
+def find_sweeps(audio, Fs, sample_rate=None):
     """
     Find the sweeps in a file's audio. No record is named and nothing is assumed about the layout.
 
+    A sweep is never taken past the moment its tone comes to half the file's own sample rate:
+    what the file holds beyond that is the tone mirrored back down, at frequencies the tone is
+    not at (_scan_outward). The sweep's edge is found as for any sweep, and is then put no
+    further out than that moment.
+
     In:  audio - the whole file as resample_and_equalize leaves it: samples, or samples by
-         channels. Fs - its rate.
+         channels. Fs - its rate. sample_rate - the file's own rate, before any resampling;
+         Fs when not given.
     Out: a list, one item per sweep, channel by channel and in time order within a channel:
          {"channel": which of the file's channels carries it (0 or 1),
           "start", "end": its first sample, and the sample after its last,
@@ -652,6 +710,7 @@ def find_sweeps(audio, Fs):
         audio = audio[:, None]
     frequency, margin = _track(audio, Fs)
     N = int(TRACK_FRAME_S*Fs)
+    top = 0.5*(sample_rate if sample_rate is not None else Fs)
 
     sweeps = []
     for c in range(audio.shape[1]):
@@ -662,15 +721,21 @@ def find_sweeps(audio, Fs):
                 continue    # the other channel's sweep, heard here
 
             inside = first + SCAN_INSIDE_FRAMES
-            a, b, lost_at, first_frequency = _scan_outward(channel, Fs, (inside + 0.5)*TRACK_FRAME_S, smoothed[inside], -1, slope[inside])
+            a, b, lost_at, first_frequency, at_top = _scan_outward(channel, Fs, (inside + 0.5)*TRACK_FRAME_S, smoothed[inside], -1, slope[inside], top)
             start = _place_edge(channel, Fs, a, b, lost_at, first_frequency, True)
             # A sweep that reaches the file's edge takes the file's own first or last sample.
             start_sample = 0 if lost_at is None else int(start*Fs)
+            # And it starts no earlier than where its tone is at the top of what the file can hold.
+            if at_top is not None and at_top[0] > start_sample:
+                start_sample, first_frequency = at_top
 
             inside = last - SCAN_INSIDE_FRAMES
-            a, b, lost_at, last_frequency = _scan_outward(channel, Fs, (inside + 0.5)*TRACK_FRAME_S, smoothed[inside], +1, slope[inside])
+            a, b, lost_at, last_frequency, at_top = _scan_outward(channel, Fs, (inside + 0.5)*TRACK_FRAME_S, smoothed[inside], +1, slope[inside], top)
             end = _place_edge(channel, Fs, a, b, lost_at, last_frequency, False)
             end_sample = len(channel) if lost_at is None else int(end*Fs)
+            # And it ends no later than where its tone comes to the top of what the file can hold.
+            if at_top is not None and at_top[0] < end_sample:
+                end_sample, last_frequency = at_top
 
             # Where the tone is along the sweep, for the analysis: the readings of the stretch's
             # own frames, each at its frame's middle, between the sweep's two ends.
@@ -685,7 +750,7 @@ def find_sweeps(audio, Fs):
     return sweeps
 
 
-def extract_sweeps(audio, Fs):
+def extract_sweeps(audio, Fs, sample_rate=None):
     """
     Turn a file's audio into its sweeps. Every file comes this way.
 
@@ -695,10 +760,11 @@ def extract_sweeps(audio, Fs):
     A file's left and right are a pair. Sweeps are numbered in time order.
 
     In:  audio, Fs - as resample_and_equalize returns them.
+         sample_rate - the file's own rate, before any resampling; Fs when not given.
     Out: a list of sweeps (see the top of this file), in time order, except that a file's
          one left is put before its one right.
     """
-    found = sorted(find_sweeps(audio, Fs), key=lambda sweep: (sweep["start"], sweep["channel"]))
+    found = sorted(find_sweeps(audio, Fs, sample_rate), key=lambda sweep: (sweep["start"], sweep["channel"]))
     if len(found) == 0:
         raise ValueError("No sweep was found in this file.")
 
@@ -1033,6 +1099,45 @@ def harmonics_for_band_above(rows, band, frequencies):
     return levels
 
 
+# For gaps: where each band starts, and how far apart its points are.
+BAND_FIRSTS = np.array([band["first"] for band in BANDS])
+BAND_STEPS = np.array([band["step"] for band in BANDS])
+
+
+def _place(frequency):
+    """One frequency's place among the frequencies of BANDS, counted from the first."""
+    before = 0
+    for band in BANDS:
+        if frequency <= band["last"]:
+            return before + (frequency - band["first"])/band["step"]
+        before += (band["last"] - band["first"])//band["step"] + 1
+    return float("nan")
+
+
+def gaps(frequencies):
+    """
+    Where a curve has no measured points.
+
+    A curve can have a point at every frequency of BANDS: every 5 Hz from 20 Hz, every 10 Hz
+    from 50 Hz, every 20 Hz from 100 Hz, every 100 Hz from 1 kHz. Between its first point and
+    its last, a frequency that no window landed on has no point. A gap is one such frequency,
+    or several in a row.
+
+    In:  one curve's frequencies, in order, as the analysis gives them.
+    Out: a list with one item per gap: [the last frequency measured before it, the first one
+         measured after it]. Empty for a curve with no gaps.
+    """
+    # The usual case, told from the two ends alone: as many points as there are frequencies
+    # of BANDS from the first to the last, so none is missing.
+    if len(frequencies) < 2 or _place(frequencies[-1]) - _place(frequencies[0]) == len(frequencies) - 1:
+        return []
+
+    # Otherwise: a gap follows every point whose next point is more than its band's step away.
+    f = np.asarray(frequencies, dtype=float)
+    steps = BAND_STEPS[np.maximum(np.searchsorted(BAND_FIRSTS, f[:-1], side="right") - 1, 0)]
+    return [[float(f[i]), float(f[i + 1])] for i in np.nonzero(np.diff(f) > steps)[0]]
+
+
 def analyze_sweep(sweep, Fs, file_settings=None, sample_rate=None):
     """
     Analyze one sweep into its four curves.
@@ -1119,7 +1224,7 @@ def analysis_steps(source, file_settings=None):
     audio, Fs = resample_and_equalize(audio, sample_rate, file_settings)
 
     yield "Finding sweeps"
-    sweeps = extract_sweeps(audio, Fs)
+    sweeps = extract_sweeps(audio, Fs, sample_rate)
     del audio
 
     measurements = []
@@ -1343,7 +1448,8 @@ def trim_smooth_normalize(measurements, settings=None):
     In:  a list of measurements; settings - see SETTINGS_DEFAULTS.
     Out: a list in the same order: each measurement with its four curves finished, plus
          "level", the number that was subtracted, and "own_level", the number that would
-         have been subtracted had this measurement set its level by itself.
+         have been subtracted had this measurement set its level by itself. Each finished
+         curve also carries "gaps": where it has no measured points (see gaps).
     """
     settings = _plot_settings(settings, measurements)
     curves = [_trim_and_smooth(measurement, settings) for measurement in measurements]
@@ -1357,7 +1463,7 @@ def trim_smooth_normalize(measurements, settings=None):
         done["own_level"] = own_level
         for name in CURVE_NAMES:
             f, a = own[name]
-            done[name] = {"f": f, "db": [x - level for x in a] if len(a) > 0 else []}
+            done[name] = {"f": f, "db": [x - level for x in a] if len(a) > 0 else [], "gaps": gaps(f)}
         finished.append(done)
     return finished
 
@@ -1432,6 +1538,7 @@ def csv_text(finished):
 #   What every plot has    draw_normalize_marker, draw_sj_mark, draw_grid, set_frequency_axis,
 #                          label_frequency_axis, draw_title, draw_footer, draw_stamp
 #   Curves                 draw_curve_set: one curve set's curves onto the axes it is given
+#   Where points are missing   draw_gaps: the band and the lighter line where a curve has no points
 #   The standard plot      its dB ranges, each set here from the curves; single_plot,
 #                          dual_axis_plot and response_plot, the three kinds of plot;
 #                          draw_standard, which picks them by style
@@ -1618,6 +1725,94 @@ def draw_curve_set(curve_set, axes, colors, lines, order=CURVE_NAMES, labels=Non
     return drawn
 
 
+# --- Where points are missing ----------------------------------------------
+
+# Where a curve has no measured points (see gaps), a plot shows it: a band behind the plot,
+# and the line across the gap drawn lighter, in the curve's own color. It does so only when
+# a gap can be seen at the size the figure is drawn: the longest stretch of line drawn across
+# a gap in view is at least GAPS_SHOWN_FROM times as long as the thickest line is thick. The
+# stretch is measured along the line as drawn, so a gap where a curve is falling steeply
+# counts for its whole length, not only for its width. Then every gap in view is shown, in
+# every plot of the figure; otherwise none is, and the lines run straight across.
+GAPS_SHOWN_FROM = 2
+GAP_BAND_COLOR = '#e2e2e2'
+GAP_BAND_MIN_POINTS = 2.25      # a band is never narrower than this: 6 pixels of the saved image
+GAP_LINE_STRENGTH = 0.5         # the line across a gap keeps this much of its color; the rest is white
+
+
+def gap_line_color(color):
+    """The color of a line across a gap: the line's own, GAP_LINE_STRENGTH of it and the rest white."""
+    from matplotlib.colors import to_hex, to_rgb
+
+    return to_hex([1 - (1 - part)*GAP_LINE_STRENGTH for part in to_rgb(color)])
+
+
+def draw_gaps(plots):
+    """
+    Show where the curves of a figure have no measured points, if a gap can be seen (see
+    GAPS_SHOWN_FROM). Called when the frequency and dB ranges are final.
+
+    In:  plots - one item per plot of the figure: (the plot's first axes, its curves). The
+         bands go on those axes, under everything else. Its curves are a list of (the line
+         drawn, the axes it is on, the curve it was drawn from, how its line is drawn:
+         matplotlib's line arguments).
+    Out: nothing. When the gaps are shown, each line is broken at its gaps, the stretch
+         across each gap is drawn again lighter, and a measured point with a gap on each
+         side, which no line reaches, is drawn as a point as thick as the line.
+    """
+    # Each curve that has gaps, with the place of each gap's point before it, and the longest
+    # stretch drawn across a gap: from the point before it to the point after, in points on
+    # the image. Of a gap that reaches past the frequency range, only the share inside counts,
+    # and a gap whose stretch lies outside the frequency or the dB range is not in view at
+    # all: it is not counted and gets no band.
+    with_gaps, longest, thickest = [], 0, 0
+    for ax, curves in plots:
+        low, high = ax.get_xlim()
+        to_points = 72/ax.figure.dpi
+        for line, on, curve, how in curves:
+            thickest = max(thickest, line.get_linewidth())
+            found = gaps(curve["f"])
+            if not found:
+                continue
+            f, db = np.asarray(curve["f"], dtype=float), np.asarray(curve["db"], dtype=float)
+            starts = np.searchsorted(f, [gap[0] for gap in found])
+            before = on.transData.transform(np.column_stack([f[starts], db[starts]]))
+            after = on.transData.transform(np.column_stack([f[starts + 1], db[starts + 1]]))
+            inside = np.clip(np.log(np.minimum(f[starts + 1], high)/np.maximum(f[starts], low))/np.log(f[starts + 1]/f[starts]), 0, 1)
+            bottom, top = sorted(on.get_ylim())
+            in_view = ((inside > 0) & (np.maximum(db[starts], db[starts + 1]) >= bottom)
+                       & (np.minimum(db[starts], db[starts + 1]) <= top))
+            if in_view.any():
+                longest = max(longest, np.max((np.hypot(*(after - before).T)*to_points*inside)[in_view]))
+            with_gaps.append((ax, line, on, how, found, f, db, starts, in_view))
+
+    if not with_gaps or longest < GAPS_SHOWN_FROM*thickest:
+        return
+
+    for ax, line, on, how, found, f, db, starts, in_view in with_gaps:
+        low, high = ax.get_xlim()
+        half_least = GAP_BAND_MIN_POINTS/2/(ax.get_window_extent().width*72/ax.figure.dpi/np.log10(high/low))    # in decades
+        for first, last in np.asarray(found)[in_view]:
+            edges = np.log10([first, last])
+            if edges[1] - edges[0] < 2*half_least:
+                edges = edges.mean() + np.array([-half_least, half_least])
+            ax.axvspan(10**edges[0], 10**edges[1], color=GAP_BAND_COLOR, lw=0)
+
+        # The line, broken at each gap: a point with no level is put in after the point before it.
+        line.set_data(np.insert(f, starts + 1, np.sqrt(f[starts]*f[starts + 1])),
+                      np.insert(db, starts + 1, np.nan))
+
+        # The stretch across each gap, lighter, under the line.
+        across_f = np.column_stack([f[starts], f[starts + 1], f[starts + 1]]).ravel()
+        across_db = np.column_stack([db[starts], db[starts + 1], np.full(len(starts), np.nan)]).ravel()
+        on.plot(across_f, across_db, color=gap_line_color(line.get_color()), zorder=line.get_zorder() - 0.1, **how)
+
+        alone = starts[1:][starts[1:] == starts[:-1] + 1]      # a gap's point before it is the point after the gap before
+        if len(alone):
+            on.plot(f[alone], db[alone], linestyle='none', marker='o', markersize=line.get_linewidth(),
+                    markeredgewidth=0, color=line.get_color(), alpha=line.get_alpha(), zorder=line.get_zorder())
+
+
 # --- The standard plot -----------------------------------------------------
 
 # The first sweep is drawn in blues, the second in reds.
@@ -1635,6 +1830,12 @@ def draw_standard_curves(sweeps, axes):
     """Each sweep's curves onto the axes given for them. Out: one {curve name: line} per sweep."""
     return [draw_curve_set(sweep, axes, colors, STANDARD_LINES, STANDARD_ORDER, STANDARD_LABELS)
             for sweep, colors in zip(sweeps, STANDARD_COLORS)]
+
+
+def standard_lines(sweeps, drawn, axes):
+    """A standard plot's lines as draw_gaps takes them: (the line, its axes, its curve, how it is drawn)."""
+    return [(line, axes[name], sweep[name], STANDARD_LINES[name])
+            for sweep, lines in zip(sweeps, drawn) for name, line in lines.items()]
 
 
 def _two_color_handler():
@@ -1745,32 +1946,38 @@ def dual_axis_range(left, right, sweeps):
 
 
 def single_plot(ax, sweeps):
-    """A single plot: response, crosstalk and harmonics on one dB axis."""
-    drawn = draw_standard_curves(sweeps, dict.fromkeys(CURVE_NAMES, ax))
+    """A single plot: response, crosstalk and harmonics on one dB axis. Out: its lines (see standard_lines)."""
+    axes = dict.fromkeys(CURVE_NAMES, ax)
+    drawn = draw_standard_curves(sweeps, axes)
     draw_standard_legend(ax, drawn, STANDARD_ORDER if len(sweeps) == 1 else CURVE_NAMES)
     single_plot_range(ax, sweeps)
     ax.set_ylabel("Amplitude (dB)")
+    return standard_lines(sweeps, drawn, axes)
 
 
 def dual_axis_plot(left, sweeps):
     """
     A dual-axis plot: response and crosstalk on the left dB axis, harmonics on a second dB
-    axis at the right, with 0 dB at the same height on both.
+    axis at the right, with 0 dB at the same height on both. Out: its lines (see standard_lines).
     """
     right = right_axis(left)
-    drawn = draw_standard_curves(sweeps, {"response": left, "crosstalk": left, "h2": right, "h3": right})
+    axes = {"response": left, "crosstalk": left, "h2": right, "h3": right}
+    drawn = draw_standard_curves(sweeps, axes)
     draw_standard_legend(right, drawn, CURVE_NAMES)
     dual_axis_range(left, right, sweeps)
     left.set_ylabel("Amplitude (dB)")
     right.set_ylabel("Distortion (dB)")
+    return standard_lines(sweeps, drawn, axes)
 
 
 def response_plot(ax, sweeps):
-    """A plot of the response alone."""
-    drawn = draw_standard_curves(sweeps, {"response": ax})
+    """A plot of the response alone. Out: its lines (see standard_lines)."""
+    axes = {"response": ax}
+    drawn = draw_standard_curves(sweeps, axes)
     draw_standard_legend(ax, drawn, ("response",))
     response_range(ax, sweeps)
     ax.set_ylabel("Amplitude (dB)")
+    return standard_lines(sweeps, drawn, axes)
 
 
 def draw_plus_minus_boxes(ax, sweeps, settings):
@@ -1805,17 +2012,17 @@ def draw_standard(finished, settings=None, now=None, stamp=None):
 
     if style == "single":
         fig, plot = new_figure(1, (14,6))
-        single_plot(plot, sweeps)
+        lines = [single_plot(plot, sweeps)]
         plots = [plot]
     elif style == "dual_axis":
         fig, plot = new_figure(1, (14,6), sharex=True)
-        dual_axis_plot(plot, sweeps)
+        lines = [dual_axis_plot(plot, sweeps)]
         plots = [plot]
     elif style == "dual_axis_zoom":
         from matplotlib.gridspec import GridSpec
         fig, (upper, lower) = new_figure(2, (14,10), sharex=True)
-        dual_axis_plot(lower, sweeps)
-        response_plot(upper, sweeps)
+        lower_lines = dual_axis_plot(lower, sweeps)
+        lines = [response_plot(upper, sweeps), lower_lines]
         # The upper plot takes a third of the height.
         gs = GridSpec(2, 1, height_ratios=[1, 2])
         upper.set_position(gs[0].get_position(fig))
@@ -1837,6 +2044,8 @@ def draw_standard(finished, settings=None, now=None, stamp=None):
         if len(frequencies) > 0:
             set_frequency_axis(ax, np.min(frequencies), np.max(frequencies))
         label_frequency_axis(ax)
+    # Where a curve has no measured points: judged once for the figure, so its plots agree.
+    draw_gaps(list(zip(plots, lines)))
 
     draw_title(plots[0], settings)
     draw_footer(fig, plots[-1], settings)
@@ -1998,6 +2207,9 @@ def draw_comparison(items, settings=None, now=None, stamp=None):
 
     settings["smoothing"] is not applied here (the curves come in finished). When it is
     neither the default nor none, its fraction is written beside the SJ mark: see smoothing_mark.
+
+    Where a curve has no measured points, that is shown when a gap can be seen at the
+    size it is drawn: see draw_gaps.
     """
     settings = _settings(settings, SETTINGS_DEFAULTS)
     view = settings["view"] or {}
@@ -2017,12 +2229,14 @@ def draw_comparison(items, settings=None, now=None, stamp=None):
 
     handles, handle_labels = [], []
     frequencies, response_levels = [], []
+    lines = []      # every line drawn, with its axes and its curve, for draw_gaps
     for item, names, label in zip(items, shown, comparison_labels(items, settings)):
         color = MATPLOTLIB_DEFAULT_COLORS[int(item.get("color", 0)) % 10]
         drawn = draw_curve_set(item, {name: axes[name] for name in names},
                                dict.fromkeys(CURVE_NAMES, color), COMPARISON_LINES)
         for name in drawn:
             frequencies.extend((np.min(item[name]["f"]), np.max(item[name]["f"])))
+            lines.append((drawn[name], axes[name], item[name], COMPARISON_LINES[name]))
         if "response" in drawn:
             response_levels.extend((np.min(item["response"]["db"]), np.max(item["response"]["db"])))
         # One legend entry per curve set, on its first line drawn.
@@ -2072,6 +2286,7 @@ def draw_comparison(items, settings=None, now=None, stamp=None):
     elif frequencies:
         set_frequency_axis(ax, min(frequencies), max(frequencies))
     label_frequency_axis(ax)
+    draw_gaps([(ax, lines)])
 
     draw_title(ax, settings)
 
